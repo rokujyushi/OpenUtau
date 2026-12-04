@@ -88,6 +88,10 @@ namespace OpenUtau.Core {
             PhonemizerRunner = runner;
         }
         public List<Type> ExternalBatchEditTypes { get; private set; } = new List<Type>();
+        /// <summary>Importers for project formats from plugins. Tried after the built-in formats.</summary>
+        public List<IProjectImporter> ProjectImporters { get; private set; } = new List<IProjectImporter>();
+        /// <summary>Exporters for project formats from plugins.</summary>
+        public List<IProjectExporter> ProjectExporters { get; private set; } = new List<IProjectExporter>();
 
         public void Initialize(Thread mainThread, TaskScheduler mainScheduler) {
             AppDomain.CurrentDomain.UnhandledException += new UnhandledExceptionEventHandler((sender, args) => {
@@ -151,6 +155,9 @@ namespace OpenUtau.Core {
                             && type.GetConstructor(Type.EmptyTypes) != null) {
                             ExternalBatchEditTypes.Add(type);
                         }
+                        if (Path.GetFileName(file) != kBuiltin) {
+                            RegisterProjectFormatPlugin(type);
+                        }
                     }
                 } catch (Exception e) {
                     Log.Warning(e, $"Failed to load {file}.");
@@ -170,6 +177,30 @@ namespace OpenUtau.Core {
             PhonemizerFactory.BuildList();
             stopWatch.Stop();
             Log.Information($"Search all plugins: {stopWatch.Elapsed}");
+        }
+
+        void RegisterProjectFormatPlugin(Type type) {
+            if (type.IsInterface || type.IsAbstract || type.GetConstructor(Type.EmptyTypes) == null) {
+                return;
+            }
+            bool isImporter = typeof(IProjectImporter).IsAssignableFrom(type);
+            bool isExporter = typeof(IProjectExporter).IsAssignableFrom(type);
+            if (!isImporter && !isExporter) {
+                return;
+            }
+            try {
+                var instance = Activator.CreateInstance(type);
+                if (instance is IProjectImporter importer) {
+                    ProjectImporters.Add(importer);
+                    Log.Information($"Loaded project importer {type.FullName}");
+                }
+                if (instance is IProjectExporter exporter) {
+                    ProjectExporters.Add(exporter);
+                    Log.Information($"Loaded project exporter {type.FullName}");
+                }
+            } catch (Exception e) {
+                Log.Warning(e, $"Failed to create {type.FullName}.");
+            }
         }
 
         /// <summary>

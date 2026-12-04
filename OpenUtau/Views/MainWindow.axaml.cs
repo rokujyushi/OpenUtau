@@ -75,6 +75,7 @@ namespace OpenUtau.App.Views {
             };
             InitializeComponent();
             Log.Information("Initialized main window component.");
+            AddProjectExporterMenuItems();
 
             // Edit commands validate once per frame instead of once per pointer move.
             DocManager.Inst.RequestFrame = action => RequestAnimationFrame(_ => action());
@@ -307,14 +308,7 @@ namespace OpenUtau.App.Views {
             }
             var files = await FilePicker.OpenFilesAboutProject(
                 this, "menu.file.open",
-                FilePicker.ProjectFiles,
-                FilePicker.USTX,
-                FilePicker.VSQX,
-                FilePicker.UST,
-                FilePicker.MIDI,
-                FilePicker.UFDATA,
-                FilePicker.MUSICXML,
-                FilePicker.SVP);
+                FilePicker.ProjectFileTypes());
             if (files == null || files.Length == 0) {
                 return;
             }
@@ -439,14 +433,7 @@ namespace OpenUtau.App.Views {
         async void OnMenuImportTracks(object sender, RoutedEventArgs args) {
             var files = await FilePicker.OpenFilesAboutProject(
                 this, "menu.file.importtracks",
-                FilePicker.ProjectFiles,
-                FilePicker.USTX,
-                FilePicker.VSQX,
-                FilePicker.UST,
-                FilePicker.MIDI,
-                FilePicker.UFDATA,
-                FilePicker.MUSICXML,
-                FilePicker.SVP);
+                FilePicker.ProjectFileTypes());
             if (files == null || files.Length == 0) {
                 return;
             }
@@ -591,6 +578,47 @@ namespace OpenUtau.App.Views {
                         DocManager.Inst.ExecuteCmd(new ProgressBarNotification(0, $"{savePath}."));
                     }
                 }
+            }
+        }
+
+        void AddProjectExporterMenuItems() {
+            var exporters = DocManager.Inst.ProjectExporters;
+            if (exporters.Count == 0) {
+                return;
+            }
+            ExportProjectMenu.Items.Add(new Separator());
+            foreach (var exporter in exporters) {
+                var item = new MenuItem { Header = exporter.Name };
+                item.Click += (_, _) => ExportWithPlugin(exporter);
+                ExportProjectMenu.Items.Add(item);
+            }
+        }
+
+        async void ExportWithPlugin(Api.IProjectExporter exporter) {
+            var options = exporter.Options;
+            IReadOnlyDictionary<string, object> values = options.ToDictionary(option => option.Key, option => option.DefaultValue);
+            if (options.Length > 0) {
+                var dialog = new ExportOptionsDialog(exporter.Name, options);
+                await dialog.ShowDialog(this);
+                if (!dialog.Confirmed) {
+                    return;
+                }
+                values = dialog.Values;
+            }
+            var fileType = new Avalonia.Platform.Storage.FilePickerFileType(exporter.Name) {
+                Patterns = new[] { $"*.{exporter.Extension}" },
+            };
+            var file = await FilePicker.SaveFileAboutProject(this, "menu.file.exportproject", fileType);
+            if (string.IsNullOrEmpty(file)) {
+                return;
+            }
+            try {
+                exporter.Export(DocManager.Inst.Project, file, values);
+                DocManager.Inst.ExecuteCmd(new ProgressBarNotification(0, $"{file}."));
+            } catch (Exception e) {
+                Log.Error(e, $"Failed to export {file} with {exporter.Name}");
+                _ = await MessageBox.ShowError(this, new MessageCustomizableException(
+                    $"Failed to export {file}", $"<translate:errors.failed.export>: {file}", e));
             }
         }
 

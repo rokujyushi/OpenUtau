@@ -112,11 +112,20 @@ namespace OpenUtau.Core.Format
         }
 
         public static UProject Load(string file){
+            return LoadFromText(File.ReadAllText(file, Encoding.UTF8), file);
+        }
+
+        /// <summary>
+        /// Reads UtaFormatix data from JSON text, e.g. produced by a converter plugin.
+        /// </summary>
+        /// <param name="json">UtaFormatix data (format version 1).</param>
+        /// <param name="filePath">File the data came from, used as the project's file path.</param>
+        public static UProject LoadFromText(string json, string filePath){
             UProject project = new UProject();
             Ustx.AddDefaultExpressions(project);
-            project.FilePath = file;
+            project.FilePath = filePath;
 
-            var ufProject = Json.Deserialize<UfFile>(File.ReadAllText(file,Encoding.UTF8)).project;
+            var ufProject = Json.Deserialize<UfFile>(json).project;
             
             //parse tempo
             project.tempos=ufProject.tempos

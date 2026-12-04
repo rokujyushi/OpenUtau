@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using OpenUtau.Classic;
 using OpenUtau.Core.Ustx;
+using Serilog;
 
 namespace OpenUtau.Core.Format {
     public enum ProjectFormats { Unknown, Vsq3, Vsq4, Ust, Ustx, Midi, Ufdata, Musicxml, Svp };
@@ -96,7 +97,13 @@ namespace OpenUtau.Core.Format {
                     }
                     break;
                 default:
-                    throw new FileFormatException("Unknown file format");
+                    var importer = DocManager.Inst.ProjectImporters.FirstOrDefault(i => i.CanImport(files));
+                    if (importer == null) {
+                        throw new FileFormatException("Unknown file format");
+                    }
+                    Log.Information($"Importing {files[0]} with {importer.Name}");
+                    project = importer.Load(files);
+                    break;
             }
             return project;
         }

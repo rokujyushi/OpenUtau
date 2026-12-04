@@ -33,3 +33,21 @@ A complete Phonemizer should:
 Tips:
 - To load singer specific resouce, Implement resouce loading in SetSinger() and use singer.Location to look for files.
 - If uses expensive resource, load it lazily when the phonemizer is created the first time. Use your best adjudgement to decide its lifetime.
+
+## Project importers and exporters
+
+Experimental. Subject to change. Feedback welcomed.
+
+API documented in:
+- [ProjectFormatPlugin.cs](ProjectFormatPlugin.cs)
+
+A plugin can add project file formats that OpenUtau does not read or write itself.
+Put a public class with a parameterless constructor in a dll under the Plugins folder:
+
+- `IProjectImporter`: its extensions are added to the Open and Import Tracks file dialogs.
+  Built-in formats are always detected first; a file OpenUtau cannot read goes to the first importer whose `CanImport` returns true.
+  `Load` returns a new `UProject`. A converter that produces UtaFormatix data can return `Ufdata.LoadFromText(json, file)`.
+- `IProjectExporter`: added under File > Export Project. If `Options` is not empty, OpenUtau asks for them
+  (a check box or a drop-down each) before the save dialog, and passes the choices to `Export` by key.
+
+Exceptions thrown by `Load` or `Export` are shown to the user as an error.

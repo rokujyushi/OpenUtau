@@ -82,6 +82,26 @@ namespace OpenUtau.App {
             AppleUniformTypeIdentifiers = new[] { "public.unix-executable" },
         };
 
+        /// <summary>
+        /// File types for opening or importing a project: the built-in formats and those of importer plugins.
+        /// </summary>
+        public static FilePickerFileType[] ProjectFileTypes() {
+            var importers = DocManager.Inst.ProjectImporters;
+            var pluginTypes = importers
+                .Select(importer => new FilePickerFileType(importer.Name) {
+                    Patterns = importer.Extensions.Select(ext => $"*.{ext}").ToArray(),
+                })
+                .ToArray();
+            var allPatterns = ProjectFiles.Patterns!
+                .Concat(pluginTypes.SelectMany(type => type.Patterns!))
+                .Distinct()
+                .ToArray();
+            return new[] {
+                new FilePickerFileType(ProjectFiles.Name) { Patterns = allPatterns },
+                USTX, VSQX, UST, MIDI, UFDATA, MUSICXML, SVP,
+            }.Concat(pluginTypes).ToArray();
+        }
+
         public async static Task<string?> OpenFile(
             Window window, string titleKey, params FilePickerFileType[] types) {
             return await OpenFile(window, titleKey, null, types);
