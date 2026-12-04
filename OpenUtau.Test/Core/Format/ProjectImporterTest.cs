@@ -54,9 +54,19 @@ namespace OpenUtau.Core.Format {
         }
 
         [Fact]
-        public void BuiltInFormatIsNotSentToImporter() {
-            // Content OpenUtau recognizes as UtaFormatix data, despite the importer's extension.
-            var file = Write("song.fake",
+        public void PluginExtensionWinsOverContentDetection() {
+            // A .vpr is a zip of JSON with "version": in it, which the SVP detection would pick up.
+            var file = Write("song.fake", "PK\u0003\u0004{\"version\":{\"major\":5}}");
+
+            var project = Formats.ReadProject(new[] { file });
+
+            Assert.Equal(new[] { file }, importer.LoadedFiles);
+            Assert.NotNull(project);
+        }
+
+        [Fact]
+        public void BuiltInExtensionIsNotSentToImporter() {
+            var file = Write("song.ufdata",
                 "{\"formatVersion\":1,\"project\":{\"name\":\"p\",\"tracks\":[],\"timeSignatures\":[],\"tempos\":[{\"tickPosition\":0,\"bpm\":120}],\"measurePrefix\":0}}");
 
             Formats.ReadProject(new[] { file });

@@ -10,8 +10,9 @@ namespace OpenUtau.Api {
     /// </summary>
     /// <remarks>
     /// Put a public, non-abstract class with a parameterless constructor in a plugin dll under the Plugins folder.
-    /// OpenUtau creates one instance at startup. Built-in formats are always tried first:
-    /// an importer is only asked about files OpenUtau cannot read.
+    /// OpenUtau creates one instance at startup. Files with a built-in extension (ustx, vsqx, ust, mid, midi,
+    /// ufdata, musicxml, xml, svp) are read by OpenUtau and reach an importer only if their content is not recognized;
+    /// any other file is offered to the importers first.
     /// </remarks>
     public interface IProjectImporter {
         /// <summary>Name shown in the file dialog, e.g. "VOCALOID 5 (UtaFormatix)".</summary>

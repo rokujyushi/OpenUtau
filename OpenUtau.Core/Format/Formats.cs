@@ -21,6 +21,11 @@ namespace OpenUtau.Core.Format {
         const string svpdata = "\"database\":";
         const string svp2 = "\"mouthOpening\":";
 
+        /// <summary>Extensions of the formats OpenUtau reads itself. Other files may go to importer plugins.</summary>
+        static readonly HashSet<string> BuiltInExtensions = new HashSet<string> {
+            "ustx", "vsqx", "ust", "mid", "midi", "ufdata", "musicxml", "xml", "svp",
+        };
+
         public static ProjectFormats DetectProjectFormat(string file) {
             var lines = new List<string>();
             using (var reader = new StreamReader(file)) {
@@ -59,6 +64,16 @@ namespace OpenUtau.Core.Format {
         public static UProject? ReadProject(string[] files){
             if (files.Length < 1) {
                 return null;
+            }
+            // A file whose extension OpenUtau does not handle goes to a plugin first: content detection
+            // would misread some formats (a .vpr is a zip whose JSON looks like an SVP).
+            var ext = Path.GetExtension(files[0]).TrimStart('.').ToLowerInvariant();
+            if (!BuiltInExtensions.Contains(ext)) {
+                var pluginImporter = DocManager.Inst.ProjectImporters.FirstOrDefault(i => i.CanImport(files));
+                if (pluginImporter != null) {
+                    Log.Information($"Importing {files[0]} with {pluginImporter.Name}");
+                    return pluginImporter.Load(files);
+                }
             }
             ProjectFormats format = DetectProjectFormat(files[0]);
             UProject? project = null;

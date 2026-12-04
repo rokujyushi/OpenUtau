@@ -45,7 +45,9 @@ A plugin can add project file formats that OpenUtau does not read or write itsel
 Put a public class with a parameterless constructor in a dll under the Plugins folder:
 
 - `IProjectImporter`: its extensions are added to the Open and Import Tracks file dialogs.
-  Built-in formats are always detected first; a file OpenUtau cannot read goes to the first importer whose `CanImport` returns true.
+  A file whose extension is not a built-in one (ustx, vsqx, ust, mid, midi, ufdata, musicxml, xml, svp) goes to the first
+  importer whose `CanImport` returns true. Built-in extensions are detected by content as before, and only an unrecognized
+  file falls back to the importers.
   `Load` returns a new `UProject`. A converter that produces UtaFormatix data can return `Ufdata.LoadFromText(json, file)`.
 - `IProjectExporter`: added under File > Export Project. If `Options` is not empty, OpenUtau asks for them
   (a check box or a drop-down each) before the save dialog, and passes the choices to `Export` by key.
